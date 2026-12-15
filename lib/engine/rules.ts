@@ -119,6 +119,19 @@ export const RULES: Rule[] = [
     },
   },
   {
+    id: "termination-for-convenience", type: "termination", harms: "both", title: "Termination for convenience",
+    why: "A party can end the agreement without cause. Check who holds this right and how much notice applies.",
+    ask: "Make the right mutual, with at least 30 days' notice and a refund of prepaid fees.",
+    detect: (t) => [
+      ...find(t, /terminat\w*[^.]{0,160}(for convenience|without cause|for any reason|for no reason|at will)/i, "info"),
+      // "may terminate this Agreement at any time on 30 days' notice" with no breach trigger.
+      ...find(t, /may terminate (this agreement|the agreement|this contract)?[^.]{0,40}(at any time )?(upon|on|by giving|with)[^.]{0,30}(days|months)'?\s*(prior )?(written )?notice/i, (m) => {
+        const sentence = sentenceAt(t, m.index, m[0].length).quote;
+        return /breach|default|insolven|bankrupt|fails? to|failure|violat/i.test(sentence) ? null : "info";
+      }),
+    ],
+  },
+  {
     id: "no-refund-on-termination", type: "termination", harms: "customer", title: "Fees stay payable after termination",
     why: "Even if you terminate, the remaining fees for the whole term fall due.",
     ask: "Limit post-termination fees to services actually delivered; refund prepaid fees on the provider's breach.",
@@ -208,7 +221,7 @@ export const RULES: Rule[] = [
     id: "liquidated-damages", type: "liability", harms: "both", title: "Liquidated damages",
     why: "A pre-set amount is payable on breach regardless of the actual loss.",
     ask: "Make sure the amount is a genuine pre-estimate of loss and is the sole remedy for that breach.",
-    detect: (t) => find(t, /liquidated damages/i, "medium"),
+    detect: (t) => find(t, /liquidated damages|(early )?termination (fee|charge|payment)|as a penalty/i, "medium"),
   },
   {
     id: "personal-guarantee", type: "liability", harms: "customer", title: "Personal guarantee",

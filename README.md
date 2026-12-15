@@ -20,7 +20,7 @@ ContractIQ inverts it:
 
 - **Deterministic core.** A rule engine reads the contract and highlights every finding *in the document itself*, at exact character offsets. The same document always produces the same review.
 - **Evidence or nothing.** Each finding carries a verbatim quote, a plain-English explanation and negotiation language. The tests assert that every quote matches the text exactly.
-- **Private by default.** PDF, DOCX and TXT files are parsed in the browser (pdf.js, mammoth). The rule engine never sends the document anywhere.
+- **Private by default.** PDF, DOCX and TXT files are parsed in the browser (pdf.js, mammoth), and scanned PDFs are read with in-browser OCR (Tesseract.js). The rule engine never sends the document anywhere.
 - **AI as a checked second opinion.** With an Anthropic key configured, Claude can review the contract too. Every point must quote the text, and the server discards any point whose quote is not found verbatim, so the model cannot invent clauses.
 
 ## What it detects
@@ -28,7 +28,7 @@ ContractIQ inverts it:
 | | |
 |---|---|
 | **19 clause types** | term, termination, renewal, payment, liability, indemnity, confidentiality, IP, data protection, warranties, non-compete, non-solicit, exclusivity, assignment, governing law, disputes, force majeure, amendments, parties |
-| **21 red-flag rules** | unlimited liability, liability caps under 12 months of fees, indemnities outside the cap, one-sided indemnity, auto-renewal with long notice windows, one-sided termination for convenience, fees payable after termination, net-60+ payment, high late interest, unilateral price or term changes, IP assignment beyond the work, data reuse for training, slow breach notice, long or worldwide non-competes, "as is" disclaimers, class-action and jury waivers, liquidated damages, personal guarantees, short confidentiality |
+| **22 red-flag rules** | unlimited liability, liability caps under 12 months of fees, indemnities outside the cap, one-sided indemnity, auto-renewal with long notice windows, one-sided termination for convenience, fees payable after termination, net-60+ payment, high late interest, unilateral price or term changes, IP assignment beyond the work, data reuse for training, slow breach notice, long or worldwide non-competes, "as is" disclaimers, class-action and jury waivers, liquidated damages, personal guarantees, short confidentiality |
 | **Missing protections** | no limitation of liability, termination, governing law, confidentiality, disputes, payment or term clause |
 | **Key terms** | parties, effective date, term, renewal, notice period, payment terms, fees, liability cap, governing law, forum |
 
@@ -49,6 +49,35 @@ app/api/review  optional Claude review with quote verification and per-IP rate l
 
 Next.js 16 and TypeScript, with no database, queue or storage. Analysis of a typical contract takes a few milliseconds.
 
+## Accuracy on real contracts (CUAD)
+
+Clause detection is benchmarked against [CUAD v1](https://www.atticusprojectai.org/cuad) (The Atticus Project, CC BY 4.0): 510 real commercial contracts in which lawyers labelled 41 clause categories. Patterns were tuned only on 408 development contracts; the 102 contracts of CUAD's official test split were held out and evaluated once.
+
+**Held-out test set (102 contracts, ~21 ms per contract):**
+
+| Clause | Contracts with it | Precision | Recall | F1 |
+|---|---:|---:|---:|---:|
+| Governing law | 83 | 98.6% | 88.0% | 93.0% |
+| Limitation of liability | 44 | 86.1% | 70.5% | 77.5% |
+| Termination for convenience | 29 | 53.3% | 55.2% | 54.2% |
+| Renewal | 26 | 77.8% | 80.8% | 79.2% |
+| Non-compete | 23 | 76.9% | 87.0% | 81.6% |
+| Non-solicitation | 13 | 90.9% | 76.9% | 83.3% |
+| Exclusivity | 33 | 90.0% | 54.5% | 67.9% |
+| Assignment | 72 | 98.3% | 81.9% | 89.4% |
+| IP / licensing | 53 | 81.1% | 81.1% | 81.1% |
+| Liquidated damages | 14 | 90.0% | 64.3% | 75.0% |
+| **Macro average** | | **84.3%** | **74.0%** | **78.2%** |
+
+Before this benchmark the same engine scored about 62% macro F1; the gains came from patterns learned on the development split, such as "in no event shall … be liable" for liability caps and "may not assign … without consent" for assignment. Termination for convenience is the weakest category: contracts phrase it in many ways, and CUAD labels some notice-based exits that the rules treat as ordinary termination.
+
+Reproduce it:
+
+```bash
+# download data.zip from github.com/TheAtticusProject/cuad and unzip CUADv1.json and test.json
+npm run eval:cuad -- path/to/CUADv1.json path/to/test.json
+```
+
 ## Tested on labelled contracts
 
 Three sample contracts double as fixtures: a provider-friendly SaaS agreement, a balanced mutual NDA, and a company-friendly consulting agreement. The suite checks that every expected rule fires, that rules which should stay quiet do, that every quote matches its character range exactly, and that the balanced NDA scores far below the one-sided SaaS agreement.
@@ -59,7 +88,15 @@ npm test        # engine tests
 npm run dev     # http://localhost:3000
 ```
 
-To enable the AI review, set `ANTHROPIC_API_KEY` (and optionally `CLAUDE_MODEL`, default `claude-opus-5-5`).
+To enable the AI review, set one of these (the first one found is used):
+
+| Variable | Provider | Cost |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | Claude (`CLAUDE_MODEL`, default `claude-opus-5-5`) | Paid |
+| `GEMINI_API_KEY` | Google Gemini (`GEMINI_MODEL`, default `gemini-flash-latest`) | Free tier |
+| `GROQ_API_KEY` | Groq (`GROQ_MODEL`, default `llama-3.3-70b-versatile`) | Free tier |
+
+Whichever model is used, every point must quote the contract and unverifiable quotes are discarded.
 
 ## Deploy
 

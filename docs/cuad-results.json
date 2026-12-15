@@ -1,0 +1,165 @@
+{
+  "dataset": "CUAD v1",
+  "dev": {
+    "contracts": 408,
+    "avgMs": 24.047365196078406,
+    "macro": {
+      "precision": 0.7846289754957267,
+      "recall": 0.7144798709851041,
+      "f1": 0.7456969343547246
+    },
+    "rows": [
+      {
+        "label": "Governing law",
+        "support": 354,
+        "precision": 0.990625,
+        "recall": 0.8954802259887006,
+        "f1": 0.9406528189910979
+      },
+      {
+        "label": "Limitation of liability",
+        "support": 231,
+        "precision": 0.94,
+        "recall": 0.8138528138528138,
+        "f1": 0.8723897911832946
+      },
+      {
+        "label": "Termination for convenience",
+        "support": 154,
+        "precision": 0.5722543352601156,
+        "recall": 0.6428571428571429,
+        "f1": 0.6055045871559633
+      },
+      {
+        "label": "Renewal",
+        "support": 150,
+        "precision": 0.7703703703703704,
+        "recall": 0.6933333333333334,
+        "f1": 0.7298245614035088
+      },
+      {
+        "label": "Non-compete",
+        "support": 96,
+        "precision": 0.5686274509803921,
+        "recall": 0.6041666666666666,
+        "f1": 0.5858585858585857
+      },
+      {
+        "label": "Non-solicitation",
+        "support": 62,
+        "precision": 0.7692307692307693,
+        "recall": 0.6451612903225806,
+        "f1": 0.7017543859649122
+      },
+      {
+        "label": "Exclusivity",
+        "support": 147,
+        "precision": 0.6666666666666666,
+        "recall": 0.5170068027210885,
+        "f1": 0.5823754789272031
+      },
+      {
+        "label": "Assignment",
+        "support": 302,
+        "precision": 0.9802371541501976,
+        "recall": 0.8211920529801324,
+        "f1": 0.8936936936936938
+      },
+      {
+        "label": "IP / licensing",
+        "support": 230,
+        "precision": 0.8132780082987552,
+        "recall": 0.8521739130434782,
+        "f1": 0.832271762208068
+      },
+      {
+        "label": "Liquidated damages (rule)",
+        "support": 47,
+        "precision": 0.775,
+        "recall": 0.6595744680851063,
+        "f1": 0.7126436781609196
+      }
+    ]
+  },
+  "test": {
+    "contracts": 102,
+    "avgMs": 21.182122549019653,
+    "macro": {
+      "precision": 0.8431684475080703,
+      "recall": 0.7401352846553141,
+      "f1": 0.7823927312897917
+    },
+    "rows": [
+      {
+        "label": "Governing law",
+        "support": 83,
+        "precision": 0.9864864864864865,
+        "recall": 0.8795180722891566,
+        "f1": 0.9299363057324841
+      },
+      {
+        "label": "Limitation of liability",
+        "support": 44,
+        "precision": 0.8611111111111112,
+        "recall": 0.7045454545454546,
+        "f1": 0.775
+      },
+      {
+        "label": "Termination for convenience",
+        "support": 29,
+        "precision": 0.5333333333333333,
+        "recall": 0.5517241379310345,
+        "f1": 0.5423728813559322
+      },
+      {
+        "label": "Renewal",
+        "support": 26,
+        "precision": 0.7777777777777778,
+        "recall": 0.8076923076923077,
+        "f1": 0.7924528301886792
+      },
+      {
+        "label": "Non-compete",
+        "support": 23,
+        "precision": 0.7692307692307693,
+        "recall": 0.8695652173913043,
+        "f1": 0.8163265306122449
+      },
+      {
+        "label": "Non-solicitation",
+        "support": 13,
+        "precision": 0.9090909090909091,
+        "recall": 0.7692307692307693,
+        "f1": 0.8333333333333333
+      },
+      {
+        "label": "Exclusivity",
+        "support": 33,
+        "precision": 0.9,
+        "recall": 0.5454545454545454,
+        "f1": 0.679245283018868
+      },
+      {
+        "label": "Assignment",
+        "support": 72,
+        "precision": 0.9833333333333333,
+        "recall": 0.8194444444444444,
+        "f1": 0.893939393939394
+      },
+      {
+        "label": "IP / licensing",
+        "support": 53,
+        "precision": 0.8113207547169812,
+        "recall": 0.8113207547169812,
+        "f1": 0.8113207547169812
+      },
+      {
+        "label": "Liquidated damages (rule)",
+        "support": 14,
+        "precision": 0.9,
+        "recall": 0.6428571428571429,
+        "f1": 0.75
+      }
+    ]
+  }
+}

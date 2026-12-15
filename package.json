@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "eval:cuad": "tsx scripts/eval-cuad.ts"
   },
   "engines": {
     "node": ">=20"
@@ -26,6 +27,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "tsx": "^4.23.16",
     "typescript": "^7.0.2",
     "vitest": "^3.2.7"
   }
