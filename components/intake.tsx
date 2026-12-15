@@ -16,6 +16,7 @@ export function Intake({ onLoad }: { onLoad?: (d: Doc) => void }) {
   const router = useRouter();
   const [over, setOver] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [paste, setPaste] = useState("");
   const input = useRef<HTMLInputElement>(null);
@@ -31,13 +32,14 @@ export function Intake({ onLoad }: { onLoad?: (d: Doc) => void }) {
     setBusy(true);
     try {
       if (file.size > 15 * 1024 * 1024) throw new Error("Files up to 15 MB are supported.");
-      const text = await extractText(file);
+      const text = await extractText(file, setStatus);
       if (text.trim().length < 80) throw new Error("Could not find enough text in this file.");
       open({ name: file.name, text });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not read this file.");
     } finally {
       setBusy(false);
+      setStatus(null);
     }
   };
 
@@ -49,8 +51,8 @@ export function Intake({ onLoad }: { onLoad?: (d: Doc) => void }) {
         onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); const f = e.dataTransfer.files[0]; if (f) readFile(f); }}
       >
-        <div style={{ fontWeight: 600 }}>{busy ? "Reading document…" : "Drop a contract here"}</div>
-        <div className="muted" style={{ fontSize: 13.5, margin: "4px 0 12px" }}>PDF, DOCX or TXT. Read locally: the file is not uploaded.</div>
+        <div style={{ fontWeight: 600 }}>{busy ? status ?? "Reading document…" : "Drop a contract here"}</div>
+        <div className="muted" style={{ fontSize: 13.5, margin: "4px 0 12px" }}>PDF (including scans), DOCX or TXT. Read locally: the file is not uploaded.</div>
         <button className="btn" onClick={() => input.current?.click()} disabled={busy}>Choose file</button>
         <input ref={input} type="file" accept=".pdf,.docx,.txt,.md" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) readFile(f); }} />
         <textarea placeholder="…or paste contract text" value={paste} onChange={(e) => setPaste(e.target.value)} aria-label="Contract text" />
