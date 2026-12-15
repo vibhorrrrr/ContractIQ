@@ -247,7 +247,7 @@ export function Workspace() {
                 ) : !ai ? (
                   <div style={{ padding: "14px 6px" }}>
                     <p className="muted" style={{ fontSize: 13.5, marginTop: 0 }}>
-                      Sends the text to Claude for a second opinion. Every point must quote the contract; any quote not found verbatim is discarded before you see it.
+                      Sends the text to an AI model for a second opinion. Every point must quote the contract; any quote not found verbatim is discarded before you see it.
                     </p>
                     <button className="btn primary" onClick={runAi} disabled={aiBusy}>{aiBusy ? "Reviewing…" : "Run AI review"}</button>
                     {aiError && <div className="error" role="alert">{aiError}</div>}
