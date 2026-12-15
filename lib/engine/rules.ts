@@ -33,7 +33,17 @@ const NUM = String.raw`(\d+|one|two|three|four|five|six|seven|eight|nine|ten|ele
 /** Expand a match to its sentence, returning the verbatim quote and absolute span. */
 export function sentenceAt(text: string, index: number, length: number): { quote: string; span: Span } {
   let start = index, end = index + length;
-  while (start > 0 && !/[.;]\s|\n\s*\n/.test(text.slice(start - 2, start)) && index - start < 400) start--;
+  const lineBreakIsBoundary = (i: number) => {
+    // A newline ends a sentence when the previous line is a heading or ends with punctuation;
+    // otherwise it is just a wrapped line (common in PDF text).
+    const prev = text.slice(text.lastIndexOf("\n", i - 2) + 1, i - 1).trim();
+    return prev.length === 0 || /[.:;]$/.test(prev) || prev.length < 60;
+  };
+  while (start > 0 && index - start < 400) {
+    if (/[.;]\s/.test(text.slice(start - 2, start))) break;
+    if (text[start - 1] === "\n" && lineBreakIsBoundary(start)) break;
+    start--;
+  }
   while (end < text.length && !/[.;]/.test(text[end - 1] ?? "") && end - index < 500) end++;
   while (/\s/.test(text[start] ?? "") && start < end) start++;
   return { quote: text.slice(start, end).trim(), span: { start, end } };
