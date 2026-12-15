@@ -1,0 +1,31 @@
+{
+  "name": "contractiq",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Contract risk review that runs in your browser: clause detection, red-flag rules with verbatim evidence, and an optional grounded Claude summary.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0",
+    "mammoth": "^1.13.1",
+    "next": "^16.5.1",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2",
+    "vitest": "^3.2.7"
+  }
+}

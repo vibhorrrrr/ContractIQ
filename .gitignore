@@ -1,50 +1,9 @@
-# Python
-__pycache__/
-*.py[cod]
-*.egg-info/
-dist/
-build/
-venv/
-.venv/
-*.egg
-*.whl
-.mypy_cache/
-.pytest_cache/
-htmlcov/
-.coverage
-
-# Node
-node_modules/
-.next/
-out/
-.turbo/
-
-# Env files (keep .env.example tracked)
-.env
-.env.local
-.env.*.local
+node_modules
+.next
+out
+.env*
 !.env.example
-
-# Uploads
-uploads/
-
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-*.sublime-*
-
-# OS
-.DS_Store
-Thumbs.db
-Desktop.ini
-
-# Logs
-*.log
-npm-debug.log*
-
-# AI agent context files
-AGENTS.md
-CLAUDE.md
-.gemini/
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+graphify-out/
