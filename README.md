@@ -2,278 +2,79 @@
 
 # ContractIQ
 
-**AI-Powered Contract Intelligence Platform**
+**Find the clauses that quietly cost you, before you sign.**
 
-[![Python](https://img.shields.io/badge/Python-3.12+-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
-[![Next.js](https://img.shields.io/badge/Next.js-15-000000?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15+-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://postgresql.org)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
+Contract risk review that runs in your browser. ContractIQ maps every clause, flags 21 kinds of one-sided terms with verbatim evidence, and tells you what to ask for instead.
 
-Transform contracts from static legal documents into **actionable business intelligence**.
-
-Upload any contract → Get instant risk analysis, clause extraction, and executive summaries — every finding traced to source text.
+[**Live demo →**](https://contract-iq.vercel.app) · [How it works](https://contract-iq.vercel.app/method)
 
 </div>
 
----
+![ContractIQ review workspace](docs/review.webp)
 
-## Features
+## Why it is built this way
 
-| Feature | Description |
+Most "AI contract review" tools send your document to a model and show you whatever comes back. For a document you are about to sign, that is the wrong trade-off: you cannot check the reasoning, and the model can describe clauses that are not there.
+
+ContractIQ inverts it:
+
+- **Deterministic core.** A rule engine reads the contract and highlights every finding *in the document itself*, at exact character offsets. The same document always produces the same review.
+- **Evidence or nothing.** Each finding carries a verbatim quote, a plain-English explanation and negotiation language. The tests assert that every quote matches the text exactly.
+- **Private by default.** PDF, DOCX and TXT files are parsed in the browser (pdf.js, mammoth). The rule engine never sends the document anywhere.
+- **AI as a checked second opinion.** With an Anthropic key configured, Claude can review the contract too. Every point must quote the text, and the server discards any point whose quote is not found verbatim, so the model cannot invent clauses.
+
+## What it detects
+
+| | |
 |---|---|
-| **Clause Extraction** | Automatically identifies and categorizes 10 clause types — Liability, Indemnification, Termination, Renewal, Payment Terms, Data Privacy, Confidentiality, IP, Governing Law, Exclusivity |
-| **Risk Scoring** | Weighted risk scoring (0–10) with severity levels: Low, Medium, High, Critical |
-| **Executive Summaries** | AI-generated contract risk summaries for quick decision-making |
-| **Source Tracing** | Every finding links to the exact verbatim paragraph from the uploaded document |
-| **Model Fallback** | Primary: GPT-4o → Fallback: Claude Sonnet if OpenAI fails or rate-limits |
-| **Multi-Tenant** | Company-isolated data — every query enforces `company_id` scoping |
-| **Async Pipeline** | Background processing via Redis queue — upload returns instantly |
+| **19 clause types** | term, termination, renewal, payment, liability, indemnity, confidentiality, IP, data protection, warranties, non-compete, non-solicit, exclusivity, assignment, governing law, disputes, force majeure, amendments, parties |
+| **21 red-flag rules** | unlimited liability, liability caps under 12 months of fees, indemnities outside the cap, one-sided indemnity, auto-renewal with long notice windows, one-sided termination for convenience, fees payable after termination, net-60+ payment, high late interest, unilateral price or term changes, IP assignment beyond the work, data reuse for training, slow breach notice, long or worldwide non-competes, "as is" disclaimers, class-action and jury waivers, liquidated damages, personal guarantees, short confidentiality |
+| **Missing protections** | no limitation of liability, termination, governing law, confidentiality, disputes, payment or term clause |
+| **Key terms** | parties, effective date, term, renewal, notice period, payment terms, fees, liability cap, governing law, forum |
 
----
-
-## Preview
-
-> **Screenshots & demo video coming soon** — the platform is under active development.
-> Star the repo to stay updated!
-
----
+Rules **parse the numbers** that decide severity: notice days, cap length in months, non-compete duration and geography, payment days and breach-notification hours. Each rule also records **which side it hurts**. Switch between "customer" and "provider" and the score re-weights, because an auto-renewal is a risk for one party and a feature for the other.
 
 ## Architecture
 
 ```
-┌─────────────────┐         ┌──────────────────┐        ┌────────────┐
-│   Next.js 15    │────────▶│   FastAPI         │───────▶│ PostgreSQL │
-│   + Clerk Auth  │  REST   │   (async)         │  ORM   │ + pgvector │
-└─────────────────┘         └────────┬─────────┘        └────────────┘
-                                     │
-                              ┌──────┴──────┐
-                              │ Redis Queue  │
-                              └──────┬──────┘
-                                     │
-                            ┌────────▼────────┐
-                            │ Analysis Worker  │
-                            │  ┌────────────┐  │
-                            │  │  OpenAI    │  │
-                            │  │  Anthropic │  │
-                            │  └────────────┘  │
-                            └─────────────────┘
+lib/engine/
+  segment.ts    numbered-heading segmentation with exact character offsets
+  taxonomy.ts   weighted phrase patterns for 19 clause types, heading-boosted, saturating confidence
+  rules.ts      21 red-flag detectors with number parsing and perspective-aware severity
+  terms.ts      key-term extraction, each value tied to its source sentence
+  analyze.ts    orchestration, missing-clause findings, 0-10 saturating risk score
+lib/extract.ts  in-browser PDF/DOCX/TXT text extraction
+app/api/review  optional Claude review with quote verification and per-IP rate limiting
 ```
 
-**Backend follows a strict layered architecture:**
-```
-API Routes → Services → Repositories → ORM Models
-```
-No business logic in routes. No raw SQL outside repositories. Fully async.
+Next.js 16 and TypeScript, with no database, queue or storage. Analysis of a typical contract takes a few milliseconds.
 
----
+## Tested on labelled contracts
 
-## Project Structure
-
-```
-contractiq/
-├── backend/
-│   ├── app/
-│   │   ├── api/v1/            # FastAPI route handlers
-│   │   │   ├── contracts.py   # Upload, list, detail, status, delete
-│   │   │   ├── dashboard.py   # Aggregate stats
-│   │   │   └── health.py      # Health check (no auth)
-│   │   ├── core/              # Config, database, security
-│   │   ├── models/            # SQLAlchemy ORM models (6 tables)
-│   │   ├── schemas/           # Pydantic request/response schemas
-│   │   ├── repositories/      # Database access layer
-│   │   ├── services/          # Business logic + AI pipeline
-│   │   └── workers/           # Background job processor
-│   ├── alembic/               # Database migrations
-│   ├── requirements.txt
-│   └── .env.example
-│
-├── frontend/
-│   ├── app/
-│   │   ├── (auth)/            # Sign-in / Sign-up (Clerk)
-│   │   ├── (app)/             # Authenticated app shell
-│   │   │   ├── dashboard/     # Stats, risk distribution, recent uploads
-│   │   │   └── contracts/     # List + upload, [id] detail view
-│   │   ├── layout.tsx         # Root layout with Clerk provider
-│   │   └── page.tsx           # Landing page
-│   ├── lib/                   # API client, utilities
-│   └── middleware.ts          # Route protection
-│
-├── .gitignore
-├── LICENSE
-└── README.md
-```
-
----
-
-## Tech Stack
-
-| Layer | Technology |
-|---|---|
-| **Frontend** | Next.js 15 (App Router), React, Tailwind CSS |
-| **Auth** | Clerk (JWT-based, JWKS verification) |
-| **Backend** | FastAPI, SQLAlchemy 2.0 (async), Pydantic v2 |
-| **Database** | PostgreSQL 15+ with pgvector extension |
-| **Queue** | Redis 7+ (job queue for async processing) |
-| **AI** | OpenAI GPT-4o (primary), Anthropic Claude (fallback) |
-| **Parsing** | pdfplumber → PyMuPDF (fallback), python-docx |
-
----
-
-## Quick Start
-
-### Prerequisites
-
-- **Node.js** 20+ &nbsp;·&nbsp; **Python** 3.12+ &nbsp;·&nbsp; **PostgreSQL** 15+ &nbsp;·&nbsp; **Redis** 7+
-
-### 1. Clone & Configure
+Three sample contracts double as fixtures: a provider-friendly SaaS agreement, a balanced mutual NDA, and a company-friendly consulting agreement. The suite checks that every expected rule fires, that rules which should stay quiet do, that every quote matches its character range exactly, and that the balanced NDA scores far below the one-sided SaaS agreement.
 
 ```bash
-git clone https://github.com/vibhorrrrr/ContractIQ.git
-cd ContractIQ
-
-# Create env files from templates
-cp backend/.env.example backend/.env
-cp frontend/.env.example frontend/.env.local
-
-# Fill in your API keys (OpenAI, Anthropic, Clerk)
-```
-
-### 2. Backend
-
-```bash
-cd backend
-python -m venv venv
-# Windows: venv\Scripts\activate
-# Mac/Linux: source venv/bin/activate
-pip install -r requirements.txt
-
-# Database setup
-psql -U postgres -c "CREATE DATABASE contractiq;"
-psql -U postgres -d contractiq -c "CREATE EXTENSION IF NOT EXISTS vector;"
-alembic upgrade head
-
-# Start API server
-uvicorn app.main:app --reload --port 8000
-
-# Start background worker (separate terminal)
-python -m app.workers.analysis_worker
-```
-
-### 3. Frontend
-
-```bash
-cd frontend
 npm install
-npm run dev
+npm test        # engine tests
+npm run dev     # http://localhost:3000
 ```
 
-### 4. Verify
+To enable the AI review, set `ANTHROPIC_API_KEY` (and optionally `CLAUDE_MODEL`, default `claude-opus-5-5`).
 
-```bash
-curl http://localhost:8000/health
-# → {"status":"ok","db":"ok","redis":"ok"}
-```
+## Deploy
 
-| Service | URL |
-|---|---|
-| Frontend | http://localhost:3000 |
-| Backend API | http://localhost:8000 |
-| API Docs | http://localhost:8000/docs |
+Import the repository in Vercel; it is a standard Next.js app with no extra configuration. Add `ANTHROPIC_API_KEY` in the project settings if you want the AI review.
 
----
+## Limits
 
-## 📡 API Endpoints
+- Pattern rules catch common drafting, not every wording. A clean result is not a guarantee.
+- Scanned PDFs need OCR first.
+- Decision support, not legal advice.
 
-All endpoints (except health) require `Authorization: Bearer <clerk_jwt>`.
+## History
 
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/health` | Health check (DB + Redis) |
-| `POST` | `/api/v1/contracts/upload` | Upload contract (multipart/form-data) |
-| `GET` | `/api/v1/contracts` | List all contracts for company |
-| `GET` | `/api/v1/contracts/{id}` | Full contract detail + clauses + risks |
-| `GET` | `/api/v1/contracts/{id}/status` | Poll processing status |
-| `DELETE` | `/api/v1/contracts/{id}` | Delete contract and all related data |
-| `GET` | `/api/v1/dashboard/stats` | Aggregate company dashboard stats |
-
----
-
-## ⚙️ Environment Variables
-
-<details>
-<summary><b>Backend</b> — <code>backend/.env</code></summary>
-
-| Variable | Description |
-|---|---|
-| `DATABASE_URL` | PostgreSQL async connection string |
-| `REDIS_URL` | Redis connection string |
-| `OPENAI_API_KEY` | OpenAI API key |
-| `ANTHROPIC_API_KEY` | Anthropic API key |
-| `CLERK_SECRET_KEY` | Clerk secret key for JWT verification |
-| `CLERK_JWT_ISSUER` | Clerk JWT issuer URL |
-| `STORAGE_MODE` | `local` (dev) or `s3` (production) |
-
-</details>
-
-<details>
-<summary><b>Frontend</b> — <code>frontend/.env.local</code></summary>
-
-| Variable | Description |
-|---|---|
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk publishable key |
-| `CLERK_SECRET_KEY` | Clerk secret key |
-| `NEXT_PUBLIC_API_URL` | Backend API base URL |
-
-</details>
-
----
-
-## Risk Scoring
-
-```
-Per-clause weights:  CRITICAL = 3.0  |  HIGH = 2.0  |  MEDIUM = 1.0  |  LOW = 0.2
-
-Contract score = sum(weights) capped at 10.0
-
- 0.0 – 3.0  →  LOW
- 3.1 – 5.0  →  MEDIUM
- 5.1 – 7.5  →  HIGH
- 7.6 – 10.0 →  CRITICAL
-```
-
----
-
-## Roadmap
-
-- [ ] **Batch Upload** — upload multiple contracts at once
-- [ ] **Clause Comparison** — side-by-side diff between contract versions
-- [ ] **Export Reports** — PDF/CSV export of risk analysis
-- [ ] **Webhook Notifications** — alert on high-risk clause detection
-- [ ] **Custom Clause Templates** — define company-specific clause categories
-- [ ] **Docker Compose** — one-command local development setup
-- [ ] **Role-Based Access Control** — viewer / editor / admin roles
-
----
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/your-feature`)
-3. Commit your changes (`git commit -m 'feat: add your feature'`)
-4. Push to the branch (`git push origin feature/your-feature`)
-5. Open a Pull Request
-
----
+v1 was a FastAPI, PostgreSQL, Redis and GPT-4o pipeline that needed five external services to run. v2 replaces it with a deterministic, browser-side engine and a verified AI layer. The v1 code is in the git history.
 
 ## License
 
-This project is licensed under the MIT License — see [LICENSE](LICENSE) for details.
-
----
-
-<div align="center">
-
-**If you find ContractIQ useful, consider giving it a ⭐**
-
-</div>
+MIT
