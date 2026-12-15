@@ -66,22 +66,41 @@ export async function GET() {
 
 type Review = { summary: string; points: Point[]; model: string };
 
+class ProviderError extends Error {
+  constructor(public status: number) { super(`provider ${status}`); }
+}
+
+/** Free-tier models get overloaded; try the configured model, then lighter ones. */
+const GEMINI_MODELS = [...new Set([process.env.GEMINI_MODEL, "gemini-2.5-flash", "gemini-3.1-flash-lite", "gemini-flash-lite-latest"].filter(Boolean) as string[])];
+
 async function viaGemini(user: string): Promise<Review> {
-  const model = process.env.GEMINI_MODEL ?? "gemini-flash-latest";
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_KEY! },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM }] },
-      contents: [{ role: "user", parts: [{ text: user }] }],
-      generationConfig: { responseMimeType: "application/json", responseJsonSchema: SCHEMA, temperature: 0.2 },
-    }),
-    signal: AbortSignal.timeout(55_000),
-  });
-  if (!res.ok) throw new ProviderError(res.status);
-  const j = await res.json();
-  const text = j?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("") ?? "";
-  return { ...(JSON.parse(text) as Omit<Review, "model">), model };
+  let last: ProviderError | null = null;
+  for (const model of GEMINI_MODELS) {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_KEY! },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM }] },
+        contents: [{ role: "user", parts: [{ text: user }] }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseJsonSchema: SCHEMA,
+          temperature: 0.2,
+          // 2.5 models think by default; a review of quoted clauses does not need it.
+          ...(model.startsWith("gemini-2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+        },
+      }),
+      signal: AbortSignal.timeout(25_000),
+    });
+    // Busy or unavailable for this key: try the next model, remembering a "busy" error over "not found".
+    if ([404, 429, 500, 503].includes(res.status)) { if (!last || res.status !== 404) last = new ProviderError(res.status); continue; }
+    if (!res.ok) throw new ProviderError(res.status);
+    const j = await res.json();
+    const text = j?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("") ?? "";
+    if (!text) { last = new ProviderError(502); continue; }
+    return { ...(JSON.parse(text) as Omit<Review, "model">), model };
+  }
+  throw last ?? new ProviderError(503);
 }
 
 async function viaGroq(user: string): Promise<Review> {
@@ -105,9 +124,6 @@ async function viaGroq(user: string): Promise<Review> {
   return { ...(JSON.parse(j?.choices?.[0]?.message?.content ?? "{}") as Omit<Review, "model">), model };
 }
 
-class ProviderError extends Error {
-  constructor(public status: number) { super(`provider ${status}`); }
-}
 
 async function viaAnthropic(user: string): Promise<Review | "refusal"> {
   const response = await client!.beta.messages.create({
@@ -151,7 +167,12 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     if (err instanceof Anthropic.RateLimitError) return NextResponse.json({ error: "The AI service is busy. Try again in a minute." }, { status: 429 });
     if (err instanceof Anthropic.APIError) return NextResponse.json({ error: `AI service error (${err.status}).` }, { status: 502 });
-    if (err instanceof ProviderError) return NextResponse.json({ error: err.status === 429 ? "The free AI tier is busy. Try again in a minute." : `AI service error (${err.status}).` }, { status: err.status === 429 ? 429 : 502 });
+    if (err instanceof ProviderError) {
+      const busy = err.status === 429 || err.status === 503;
+      return NextResponse.json({ error: busy ? "The free AI tier is busy right now. Try again in a minute." : `AI service error (${err.status}).` }, { status: busy ? 503 : 502 });
+    }
+    if (err instanceof Error && err.name === "TimeoutError") return NextResponse.json({ error: "The AI took too long to answer. Try again." }, { status: 504 });
+    if (err instanceof SyntaxError) return NextResponse.json({ error: "The AI returned an unreadable answer. Try again." }, { status: 502 });
     return NextResponse.json({ error: "AI review failed." }, { status: 500 });
   }
 }

@@ -93,7 +93,7 @@ To enable the AI review, set one of these (the first one found is used):
 | Variable | Provider | Cost |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | Claude (`CLAUDE_MODEL`, default `claude-opus-5-5`) | Paid |
-| `GEMINI_API_KEY` | Google Gemini (`GEMINI_MODEL`, default `gemini-flash-latest`) | Free tier |
+| `GEMINI_API_KEY` | Google Gemini (`GEMINI_MODEL`, default `gemini-2.5-flash`, falling back to Flash-Lite models when busy) | Free tier |
 | `GROQ_API_KEY` | Groq (`GROQ_MODEL`, default `llama-3.3-70b-versatile`) | Free tier |
 
 Whichever model is used, every point must quote the contract and unverifiable quotes are discarded.
