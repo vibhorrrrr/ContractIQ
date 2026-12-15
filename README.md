@@ -4,7 +4,7 @@
 
 **Find the clauses that quietly cost you, before you sign.**
 
-Contract risk review that runs in your browser. ContractIQ maps every clause, flags 21 kinds of one-sided terms with verbatim evidence, and tells you what to ask for instead.
+Contract risk review that runs in your browser. ContractIQ maps every clause, flags 22 kinds of one-sided terms with verbatim evidence, and tells you what to ask for instead. An **AI assistant** gives a second opinion on demand, and every quote it makes is checked against your contract before you see it.
 
 [**Live demo →**](https://contractiq-vibhor.vercel.app) · [How it works](https://contractiq-vibhor.vercel.app/method)
 
@@ -21,7 +21,7 @@ ContractIQ inverts it:
 - **Deterministic core.** A rule engine reads the contract and highlights every finding *in the document itself*, at exact character offsets. The same document always produces the same review.
 - **Evidence or nothing.** Each finding carries a verbatim quote, a plain-English explanation and negotiation language. The tests assert that every quote matches the text exactly.
 - **Private by default.** PDF, DOCX and TXT files are parsed in the browser (pdf.js, mammoth), and scanned PDFs are read with in-browser OCR (Tesseract.js). The rule engine never sends the document anywhere.
-- **AI as a checked second opinion.** With an Anthropic key configured, Claude can review the contract too. Every point must quote the text, and the server discards any point whose quote is not found verbatim, so the model cannot invent clauses.
+- **AI as a checked second opinion.** The *AI review* tab sends the contract to a language model (Gemini on the free tier, or Claude or Groq when configured) for a plain-English summary and prioritised negotiation points. Every point must quote the text, and the server discards any point whose quote is not found verbatim, so the model cannot invent clauses. The live demo runs on Google Gemini's free tier.
 
 ## What it detects
 
@@ -36,15 +36,20 @@ Rules **parse the numbers** that decide severity: notice days, cap length in mon
 
 ## Architecture
 
+![ContractIQ architecture](docs/architecture.svg)
+
+The work is split by trust. Everything that decides a finding runs **in the browser** and is deterministic: text extraction (with OCR for scans), segmentation, clause classification, the red-flag rules and scoring. The **server** is only involved when the user opens the AI review, and it never passes model output straight through: a rate limiter, a provider router with free-tier fallbacks, schema-constrained JSON and a quote verifier sit between the model and the screen.
+
 ```
 lib/engine/
   segment.ts    numbered-heading segmentation with exact character offsets
   taxonomy.ts   weighted phrase patterns for 19 clause types, heading-boosted, saturating confidence
-  rules.ts      21 red-flag detectors with number parsing and perspective-aware severity
+  rules.ts      22 red-flag detectors with number parsing and perspective-aware severity
   terms.ts      key-term extraction, each value tied to its source sentence
   analyze.ts    orchestration, missing-clause findings, 0-10 saturating risk score
-lib/extract.ts  in-browser PDF/DOCX/TXT text extraction
-app/api/review  optional Claude review with quote verification and per-IP rate limiting
+lib/extract.ts  in-browser PDF/DOCX/TXT extraction, Tesseract.js OCR for scans, PDF line unwrapping
+app/api/review  AI review: rate limit, provider router (Claude, Gemini, Groq), quote verification
+scripts/        CUAD benchmark
 ```
 
 Next.js 16 and TypeScript, with no database, queue or storage. Analysis of a typical contract takes a few milliseconds.
@@ -100,7 +105,7 @@ Whichever model is used, every point must quote the contract and unverifiable qu
 
 ## Deploy
 
-Import the repository in Vercel; it is a standard Next.js app with no extra configuration. Add `ANTHROPIC_API_KEY` in the project settings if you want the AI review.
+Import the repository in Vercel; it is a standard Next.js app with no extra configuration. For the AI review, add `GEMINI_API_KEY` (free at aistudio.google.com), `GROQ_API_KEY` or `ANTHROPIC_API_KEY` in the project settings.
 
 ## Limits
 
