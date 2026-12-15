@@ -42,6 +42,15 @@ describe("labelled sample contracts", () => {
   it("flags missing core clauses on a bare document", () => {
     const rules = analyze("The parties agree that Seller will deliver 100 chairs to Buyer.").findings.map((f) => f.rule);
     expect(rules).toEqual(expect.arrayContaining(["missing-liability", "missing-termination", "missing-governing_law"]));
+    expect(rules).not.toContain("missing-payment");
+  });
+
+  it("reads singular caps, more written numbers and lease wording", () => {
+    const rules = (t: string) => analyze(t, "customer").findings.map((f) => f.rule);
+    expect(rules("Provider's aggregate liability shall not exceed the fees paid in the one (1) month preceding the claim.")).toContain("low-liability-cap");
+    expect(rules("Provider will notify Customer of a security breach within fourteen (14) days of discovery.")).toContain("slow-breach-notice");
+    expect(rules("Landlord may terminate this Agreement at any time without cause on thirty (30) days notice.")).toContain("termination-convenience-one-sided");
+    expect(rules("Landlord may increase the rent at any time upon thirty (30) days notice.")).toContain("unilateral-price-change");
   });
 
   it("parses written numbers", () => {

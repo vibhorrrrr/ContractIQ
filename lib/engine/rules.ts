@@ -19,7 +19,8 @@ export type Rule = {
 
 const WORDS: Record<string, number> = {
   one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
-  fifteen: 15, eighteen: 18, twenty: 20, "twenty-four": 24, thirty: 30, "thirty-six": 36, sixty: 60, ninety: 90,
+  thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, eighteen: 18, twenty: 20, "twenty-four": 24, thirty: 30,
+  "thirty-six": 36, "forty-five": 45, "forty-eight": 48, sixty: 60, seventy: 70, "seventy-two": 72, ninety: 90, "one hundred twenty": 120,
 };
 
 export function toNumber(s: string): number | null {
@@ -28,7 +29,7 @@ export function toNumber(s: string): number | null {
   return WORDS[t] ?? null;
 }
 
-const NUM = String.raw`(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|eighteen|twenty|twenty-four|thirty|thirty-six|sixty|ninety)(?:\s*\(\d+\))?`;
+const NUM = String.raw`(\d+|one hundred twenty|seventy-two|forty-eight|forty-five|thirty-six|twenty-four|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|eighteen|twenty|thirty|sixty|seventy|ninety)(?:\s*\(\d+\))?`;
 
 /** Expand a match to its sentence, returning the verbatim quote and absolute span. */
 export function sentenceAt(text: string, index: number, length: number): { quote: string; span: Span } {
@@ -61,8 +62,8 @@ function find(text: string, re: RegExp, severity: Severity | ((m: RegExpExecArra
   return out;
 }
 
-const SELLER = String.raw`(Provider|Vendor|Supplier|Licensor|Company|Contractor|Consultant|Service Provider)`;
-const BUYER = String.raw`(Customer|Client|Licensee|Subscriber|Buyer|Recipient|Employee|User)`;
+const SELLER = String.raw`(Provider|Vendor|Supplier|Licensor|Company|Contractor|Consultant|Service Provider|Landlord|Lessor)`;
+const BUYER = String.raw`(Customer|Client|Licensee|Subscriber|Buyer|Recipient|Employee|User|Tenant|Lessee)`;
 const has = (text: string, re: RegExp) => re.test(text);
 
 export const RULES: Rule[] = [
@@ -76,7 +77,7 @@ export const RULES: Rule[] = [
     id: "low-liability-cap", type: "liability", harms: "customer", title: "Liability cap is very low",
     why: "The provider's maximum exposure is a few months of fees, which may not cover a serious outage or data loss.",
     ask: "Raise the cap to at least the fees paid in the prior 12 months, with a higher super-cap for data breaches.",
-    detect: (t) => find(t, new RegExp(String.raw`(liability|liable)[^.]{0,200}(not exceed|limited to)[^.]{0,160}?${NUM}\s*months`, "i"), (m) => {
+    detect: (t) => find(t, new RegExp(String.raw`(liability|liable)[^.]{0,200}(not exceed|limited to)[^.]{0,160}?${NUM}\s*months?`, "i"), (m) => {
       const n = toNumber(m[3]);
       return n == null ? null : n <= 3 ? "high" : n < 12 ? "medium" : null;
     }),
@@ -142,7 +143,7 @@ export const RULES: Rule[] = [
     id: "unilateral-price-change", type: "payment", harms: "customer", title: "Provider can raise prices on its own",
     why: "Fees can change mid-term without your agreement.",
     ask: "Fix prices for the term; allow increases only at renewal, capped at CPI or 5%.",
-    detect: (t) => find(t, /(may|reserves the right to)[^.]{0,30}(increase|change|adjust|modify)[^.]{0,20}(the )?(fees|prices|pricing|rates)/i, "high"),
+    detect: (t) => find(t, /(may|reserves the right to)[^.]{0,30}(increase|change|adjust|modify)[^.]{0,20}(the )?(fees|prices|pricing|rates|rent)/i, "high"),
   },
   {
     id: "unilateral-amendment", type: "amendment", harms: "customer", title: "Terms can change without your consent",

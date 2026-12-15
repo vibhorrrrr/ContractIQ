@@ -29,14 +29,15 @@ export const LABELS: Record<ClauseType, string> = {
 };
 
 /** Clause types most agreements should contain; absence is itself a finding. */
-export const EXPECTED: ClauseType[] = ["term", "termination", "payment", "liability", "confidentiality", "governing_law", "dispute_resolution"];
+/** Payment is not expected: NDAs and DPAs legitimately have none. */
+export const EXPECTED: ClauseType[] = ["term", "termination", "liability", "confidentiality", "governing_law", "dispute_resolution"];
 
 export const PATTERNS: Record<ClauseType, Pattern[]> = {
   parties: [[/\b(by and between|entered into by|the parties|hereinafter)\b/i, 2]],
-  term: [[/\b(term of (this|the) agreement|initial term|shall commence|effective date)\b/i, 2], [/\bterm\b/i, 0.5]],
+  term: [[/\b(term of (this|the) (agreement|lease)|initial term|shall commence)\b/i, 2.5], [/\bterm\b/i, 0.5]],
   termination: [[/\bterminat(e|es|ed|ion)\b/i, 2], [/\b(for convenience|material breach|cure period)\b/i, 1.5]],
   renewal: [[/\b(automatically renew|auto-?renew|renewal term|successive)\b/i, 3], [/\brenew(al|s)?\b/i, 1]],
-  payment: [[/\b(fees?|invoice[sd]?|payment|net \d+|late (fee|charge)|interest)\b/i, 1.2], [/\b(payable|compensation|salary)\b/i, 1]],
+  payment: [[/\b(fees?|invoice[sd]?|payment|net \d+|late (fee|charge)|interest|rent)\b/i, 1.2], [/\b(payable|compensation|salary)\b/i, 1]],
   liability: [[/\blimitation of liability|liability (shall|will) not exceed|aggregate liability\b/i, 3], [/\b(consequential|indirect|incidental|punitive) damages\b/i, 2], [/\bliab(le|ility)\b/i, 0.8]],
   indemnification: [[/\bindemnif(y|ies|ication)|hold harmless\b/i, 3], [/\bdefend\b/i, 0.8]],
   confidentiality: [[/\bconfidential(ity)?\b/i, 2], [/\b(non-disclosure|proprietary information|trade secrets?)\b/i, 1.5]],
