@@ -6,7 +6,7 @@
 
 Contract risk review that runs in your browser. ContractIQ maps every clause, flags 21 kinds of one-sided terms with verbatim evidence, and tells you what to ask for instead.
 
-[**Live demo →**](https://contract-iq-sooty.vercel.app) · [How it works](https://contract-iq-sooty.vercel.app/method)
+[**Live demo →**](https://contractiq-vibhor.vercel.app) · [How it works](https://contractiq-vibhor.vercel.app/method)
 
 </div>
 
